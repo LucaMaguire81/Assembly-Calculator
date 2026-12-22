@@ -1,0 +1,20 @@
+# RARS / Java artifacts
+*.class
+rars/
+rars*.jar
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Test output
+tests/out/
+*.out
+
+# OS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
