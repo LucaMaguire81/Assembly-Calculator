@@ -1,8 +1,8 @@
 # calc.s
 # asm-calculator: a small command-line calculator in RISC-V RV32I (RARS).
 #
-# Milestone 3: addition and subtraction with signed overflow detection.
-# Multiplication and division land in later milestones.
+# Milestone 4: multiplication by shift-and-add with signed overflow
+# detection. Division lands in the next milestone.
 #
 # Input format: one token per line (first integer, operator, second integer).
 # The "read integer" ecall reads a whole line and requires it to be a single
@@ -71,27 +71,35 @@ main:
     jal  ra, read_int
     mv   s2, a0             # s2 = second integer
 
-    # dispatch on the operator character
+    # dispatch on the operator character (read_op only lets in known operators)
     li   t0, '+'
     beq  s1, t0, main_add
     li   t0, '-'
     beq  s1, t0, main_sub
+    li   t0, '*'
+    beq  s1, t0, main_mul
 
 main_add:
     mv   a0, s0
     mv   a1, s2
     jal  ra, add_checked
-    bnez a1, main_fail      # a1 != 0 means an error code
-    jal  ra, print_int
-    j    main_done
+    j    main_check
 
 main_sub:
     mv   a0, s0
     mv   a1, s2
     jal  ra, sub_checked
-    bnez a1, main_fail
+    j    main_check
+
+main_mul:
+    mv   a0, s0
+    mv   a1, s2
+    jal  ra, mul_checked
+
+main_check:
+    bnez a1, main_fail      # a1 != 0 means an error code
     jal  ra, print_int
-    # falls through to main_done
+    j    main_done
 
 main_done:
     la   a0, newline
@@ -120,7 +128,7 @@ read_int:
 
 # read_op: read one operator character and validate it.
 # inputs:  none
-# outputs: a0 = operator ('+' or '-')
+# outputs: a0 = operator ('+', '-' or '*')
 #          on any other character, prints an error and exits with EXIT_BAD_OP
 # clobbers: a7, t0, t1
 read_op:
@@ -131,6 +139,8 @@ read_op:
     li   t1, '+'
     beq  t0, t1, read_op_ok
     li   t1, '-'
+    beq  t0, t1, read_op_ok
+    li   t1, '*'
     beq  t0, t1, read_op_ok
 
     li   a0, EXIT_BAD_OP
@@ -188,6 +198,72 @@ sub_checked:
 
 sub_checked_ok:
     li   a1, EXIT_OK
+    ret
+
+# mul_checked: signed multiplication a * b, built from unsigned shift-and-add
+# on the magnitudes (no mul instruction), followed by a sign fix-up.
+# inputs:  a0 = a, a1 = b
+# outputs: a0 = a * b, a1 = EXIT_OK or EXIT_OVERFLOW
+# clobbers: t0-t6
+#
+# The magnitudes are multiplied into the 64-bit accumulator (t1:t0) one
+# multiplier bit at a time, least significant first:
+#   if the current multiplier bit is 1, add the current addend (t3:t2);
+#   then shift the multiplier right and the addend left by one.
+# A set bit in the high word means the true magnitude is at least 2^32 and
+# cannot fit a signed 32-bit result.
+mul_checked:
+    mv   t2, a0             # t2:t3 = |a| as a 64-bit addend
+    bge  t2, zero, mul_abs_a_done
+    neg  t2, t2
+mul_abs_a_done:
+    li   t3, 0
+
+    mv   t4, a1             # t4 = |b|, the multiplier
+    bge  t4, zero, mul_abs_b_done
+    neg  t4, t4
+mul_abs_b_done:
+
+    li   t0, 0              # accumulator low word
+    li   t1, 0              # accumulator high word
+    li   t5, 32             # one iteration per multiplier bit
+mul_loop:
+    andi t6, t4, 1
+    beqz t6, mul_shift      # multiplier bit is 0: nothing to add
+    add  t0, t0, t2         # low word += addend low
+    sltu t6, t0, t2         # carry out of the low word (1 if it wrapped)
+    add  t1, t1, t3         # high word += addend high
+    add  t1, t1, t6         # plus the carry
+mul_shift:
+    srli t4, t4, 1          # multiplier >>= 1
+    srli t6, t2, 31         # top bit of the addend low word...
+    slli t3, t3, 1
+    or   t3, t3, t6         # ...moves into the addend high word
+    slli t2, t2, 1          # addend <<= 1 (64-bit)
+    addi t5, t5, -1
+    bnez t5, mul_loop
+
+    bnez t1, mul_overflow   # high word set: magnitude is at least 2^32
+
+    xor  t6, a0, a1         # product is negative iff the signs differ
+    blt  t6, zero, mul_negative
+
+    blt  t0, zero, mul_overflow     # positive result with bit 31 set: too big
+    mv   a0, t0
+    li   a1, EXIT_OK
+    ret
+
+mul_negative:
+    bge  t0, zero, mul_negative_ok  # magnitude < 2^31: representable
+    li   t6, 0x80000000             # only exactly 2^31 is representable
+    bne  t0, t6, mul_overflow
+mul_negative_ok:
+    neg  a0, t0             # apply the sign (0x80000000 negates to itself)
+    li   a1, EXIT_OK
+    ret
+
+mul_overflow:
+    li   a1, EXIT_OVERFLOW
     ret
 
 # print_int: print a0 as a signed decimal integer (delegates to ecall 1).
