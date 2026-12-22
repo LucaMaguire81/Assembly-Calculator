@@ -9,8 +9,10 @@ Usage:
     python3 tests/run_tests.py
 
 Environment:
-    JAVA   path to the java binary (default: "java" from PATH)
-    RARS   path to the RARS jar (default: rars1_6.jar at the repo root)
+    JAVA    path to the java binary (default: "java" from PATH)
+    RARS    path to the RARS jar (default: rars1_6.jar at the repo root)
+    SOURCE  assembly file to test (default: src/calc.s); the RV32M variant is
+            checked with SOURCE=src/calc_rv32m.s
 """
 import os
 import subprocess
@@ -18,7 +20,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "src" / "calc.s"
+SOURCE = Path(os.environ.get("SOURCE", ROOT / "src" / "calc.s"))
 RARS = Path(os.environ.get("RARS", ROOT / "rars1_6.jar"))
 JAVA = os.environ.get("JAVA", "java")
 
