@@ -118,7 +118,7 @@ docs/performance.md     measured manual-vs-RV32M instruction counts
   exits 0 and would throw the code away.
 - **I/O uses simulator ecalls**; the "no `mul`/`div`" rule is about the
   arithmetic instructions, not about printing.
-- **Size.** `src/calc.s` is 258 lines of code and directives, 354 total with
+- **Size.** `src/calc.s` is 261 lines of code and directives, 360 total with
   the per-routine header comments (purpose, inputs, outputs, registers
   clobbered) that the brief requires, and the long algorithm explanations live
   in `docs/design.md` instead.
