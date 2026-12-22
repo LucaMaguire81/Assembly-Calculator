@@ -64,6 +64,12 @@ def bad_operator(op):
     }
 
 
+def mul(a, b):
+    """Expected result for * computed with Python integers."""
+    result = a * b
+    return ok(a, "*", b, result) if fits_int32(result) else overflow(a, "*", b)
+
+
 CASES = [
     # addition: normal, signs, zero
     add_sub(7, "+", 3),
@@ -81,6 +87,21 @@ CASES = [
     add_sub(-2147483648, "+", -1),
     add_sub(2147483647, "-", -1),
     add_sub(-2147483648, "-", 1),
+    # multiplication: signs, zero, boundaries
+    mul(7, 3),
+    mul(-5, 12),
+    mul(-5, -12),
+    mul(-1, -1),
+    mul(0, -2147483648),
+    mul(1, 2147483647),
+    mul(1, -2147483648),
+    mul(2147483647, -1),
+    # multiplication overflow: every sign combination
+    mul(-2147483648, -1),
+    mul(2, 1073741824),
+    mul(65536, 65536),
+    mul(46341, 46341),
+    mul(-46341, 46341),
     # invalid operators
     bad_operator("%"),
     bad_operator("x"),
