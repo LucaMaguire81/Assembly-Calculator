@@ -29,6 +29,12 @@
     .eqv EXIT_BAD_OP   3
     .eqv EXIT_INT_MIN  4
 
+    # ---- numeric constants ----
+    .eqv WORD_BITS  32          # bits per register: loop count for the
+                                # manual multiply and divide
+    .eqv SIGN_SHIFT 31          # shift that moves the sign bit to position 0
+    .eqv INT_MIN    0x80000000  # -2^31, the most negative signed value
+
     .data
 prompt_a:     .asciz "First integer: "
 prompt_op:    .asciz "Operator (+ - * /): "
@@ -226,7 +232,7 @@ mul_abs_a:
 mul_abs_b:
     li   t0, 0              # accumulator low word
     li   t1, 0              # accumulator high word
-    li   t5, 32
+    li   t5, WORD_BITS
 mul_loop:
     andi t6, t4, 1
     beqz t6, mul_shift      # multiplier bit is 0: nothing to add
@@ -236,7 +242,7 @@ mul_loop:
     add  t1, t1, t6
 mul_shift:
     srli t4, t4, 1          # multiplier >>= 1
-    srli t6, t2, 31         # move the addend's top bit...
+    srli t6, t2, SIGN_SHIFT # move the addend's top bit...
     slli t3, t3, 1
     or   t3, t3, t6         # ...into the addend high word
     slli t2, t2, 1          # addend <<= 1 (64-bit)
@@ -251,10 +257,10 @@ mul_shift:
     ret
 mul_negative:
     bge  t0, zero, mul_negative_ok  # magnitude < 2^31: representable
-    li   t6, 0x80000000             # only exactly 2^31 fits
+    li   t6, INT_MIN                # only exactly 2^31 is representable
     bne  t0, t6, mul_overflow
 mul_negative_ok:
-    neg  a0, t0             # apply the sign (0x80000000 negates to itself)
+    neg  a0, t0             # apply the sign (INT_MIN negates to itself)
     li   a1, EXIT_OK
     ret
 mul_overflow:
@@ -270,7 +276,7 @@ mul_overflow:
 # Algorithm, rounding and the two error cases: docs/design.md.
 div_trunc:
     beqz a1, div_trunc_zero         # x / 0 has no result
-    li   t0, 0x80000000             # INT_MIN / -1 is the only overflow case
+    li   t0, INT_MIN                # INT_MIN / -1 is the only overflow case
     bne  a0, t0, div_trunc_go
     li   t1, -1
     bne  a1, t1, div_trunc_go
@@ -291,10 +297,10 @@ div_abs_a:
 div_abs_b:
     li   t2, 0              # quotient magnitude
     li   t3, 0              # remainder
-    li   t5, 32
+    li   t5, WORD_BITS
 div_loop:
     slli t3, t3, 1
-    srli t6, t0, 31         # next dividend bit, most significant first
+    srli t6, t0, SIGN_SHIFT # next dividend bit, most significant first
     or   t3, t3, t6
     slli t0, t0, 1
     slli t2, t2, 1

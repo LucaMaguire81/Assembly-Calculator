@@ -23,6 +23,9 @@
     .eqv EXIT_BAD_OP   3
     .eqv EXIT_INT_MIN  4
 
+    # ---- numeric constants ----
+    .eqv INT_MIN 0x80000000     # -2^31, the most negative signed value
+
     .data
 prompt_a:     .asciz "First integer: "
 prompt_op:    .asciz "Operator (+ - * /): "
@@ -221,7 +224,7 @@ mul_overflow:
 # clobbers: t0
 div_trunc:
     beqz a1, div_trunc_zero         # x / 0 is refused before the div runs
-    li   t0, 0x80000000             # INT_MIN / -1 would wrap to INT_MIN
+    li   t0, INT_MIN                # INT_MIN / -1 would wrap to INT_MIN
     bne  a0, t0, div_trunc_go
     li   t0, -1
     bne  a1, t0, div_trunc_go
