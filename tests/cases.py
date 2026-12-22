@@ -20,6 +20,8 @@ PROMPTS = (
 )
 ERR_OVERFLOW = "error: signed overflow\n"
 ERR_BAD_OP = "error: invalid operator\n"
+ERR_DIV_ZERO = "error: division by zero\n"
+ERR_INT_MIN = "error: INT_MIN divided by -1 overflows\n"
 
 
 def fits_int32(value):
@@ -70,6 +72,31 @@ def mul(a, b):
     return ok(a, "*", b, result) if fits_int32(result) else overflow(a, "*", b)
 
 
+def div(a, b):
+    """Expected result for /: truncated quotient and remainder on one line."""
+    if b == 0:
+        return {
+            "input": f"{a}\n/\n{b}\n",
+            "stdout": PROMPTS + ERR_DIV_ZERO,
+            "exit": 2,
+        }
+    if a == INT_MIN and b == -1:
+        return {
+            "input": f"{a}\n/\n{b}\n",
+            "stdout": PROMPTS + ERR_INT_MIN,
+            "exit": 4,
+        }
+    quotient = abs(a) // abs(b)
+    if (a < 0) != (b < 0):
+        quotient = -quotient
+    remainder = a - quotient * b
+    return {
+        "input": f"{a}\n/\n{b}\n",
+        "stdout": PROMPTS + f"{quotient} {remainder}\n",
+        "exit": 0,
+    }
+
+
 CASES = [
     # addition: normal, signs, zero
     add_sub(7, "+", 3),
@@ -102,6 +129,28 @@ CASES = [
     mul(65536, 65536),
     mul(46341, 46341),
     mul(-46341, 46341),
+    # division: truncation toward zero, both signs
+    div(7, 2),
+    div(-7, 2),
+    div(7, -2),
+    div(-7, -2),
+    div(100, 7),
+    div(-100, 7),
+    div(100, -7),
+    div(-100, -7),
+    div(0, 5),
+    div(1, 1),
+    # division: boundaries
+    div(2147483647, 1),
+    div(-2147483648, 1),
+    div(2147483647, 2),
+    div(-2147483648, 2),
+    div(-2147483648, -2147483648),
+    div(2147483647, -2147483648),
+    # division errors
+    div(5, 0),
+    div(0, 0),
+    div(-2147483648, -1),
     # invalid operators
     bad_operator("%"),
     bad_operator("x"),

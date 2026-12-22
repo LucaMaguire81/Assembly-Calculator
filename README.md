@@ -6,8 +6,9 @@ A small command-line calculator written in RISC-V assembly (RV32I), run with the
 RARS simulator. It reads two 32-bit signed integers and an operator (`+ - * /`),
 computes the result and prints it, with proper error handling.
 
-> Status: milestone 4 (multiplication by shift-and-add, with overflow detection).
-> Division lands next; the full README lands in milestone 8.
+> Status: milestone 5 (all four operations; division returns quotient and
+> remainder). Performance comparison and the full README land in the next
+> milestones.
 
 ## Features (planned)
 
