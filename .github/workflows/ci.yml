@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java 17 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download and verify RARS
+        run: |
+          curl -L -o rars1_6.jar \
+            https://github.com/TheThirdOne/rars/releases/download/v1.6/rars1_6.jar
+          echo "780f730eb457b1ba609e968accc2c8b77d8f92c3d9dbf30cc7fdb3cfb14e8c24  rars1_6.jar" \
+            | sha256sum -c -
+
+      - name: Run tests
+        run: python3 tests/run_tests.py
