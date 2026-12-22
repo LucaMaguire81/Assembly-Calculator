@@ -26,3 +26,8 @@ jobs:
 
       - name: Run tests
         run: python3 tests/run_tests.py
+
+      - name: Run tests on the RV32M variant
+        env:
+          SOURCE: src/calc_rv32m.s
+        run: python3 tests/run_tests.py
