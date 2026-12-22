@@ -49,7 +49,3 @@ src/     assembly source
 tests/   Python test runner and case table
 docs/    performance notes
 ```
-
-## What I learned
-
-TODO: write this myself.
