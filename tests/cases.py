@@ -155,3 +155,20 @@ CASES = [
     bad_operator("%"),
     bad_operator("x"),
 ]
+
+# Systematic boundary grid: every ordered pair from a small set of extreme
+# values, for the two operations where signs and overflow interact the most.
+GRID = [INT_MIN, -1, 0, 1, INT_MAX]
+for _a in GRID:
+    for _b in GRID:
+        CASES.append(mul(_a, _b))
+        CASES.append(div(_a, _b))
+
+# Drop duplicate inputs, keeping the first (curated) occurrence of each.
+_unique = []
+_seen = set()
+for _case in CASES:
+    if _case["input"] not in _seen:
+        _seen.add(_case["input"])
+        _unique.append(_case)
+CASES = _unique
