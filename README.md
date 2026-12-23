@@ -1,6 +1,6 @@
-# asm-calculator
+# Assembly Calculator
 
-[![CI](https://github.com/LucaMaguire81/asm-calculator/actions/workflows/ci.yml/badge.svg)](https://github.com/LucaMaguire81/asm-calculator/actions/workflows/ci.yml)
+[![CI](https://github.com/LucaMaguire81/Assembly-Calculator/actions/workflows/ci.yml/badge.svg)](https://github.com/LucaMaguire81/Assembly-Calculator/actions/workflows/ci.yml)
 
 A command-line calculator in RISC-V assembly (RV32I), run with the RARS
 simulator: reads two 32-bit signed integers and an operator, prints the result,

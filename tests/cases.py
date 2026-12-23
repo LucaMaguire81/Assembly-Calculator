@@ -1,4 +1,4 @@
-"""Test cases for asm-calculator.
+"""Test cases for Assembly Calculator.
 
 Each case is a dict with:
     input   text piped to the program's stdin

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless test runner for asm-calculator.
+"""Headless test runner for Assembly Calculator.
 
 Runs src/calc.s under RARS for a table of inputs and compares stdout and the
 process exit code against expected values computed independently in Python.
